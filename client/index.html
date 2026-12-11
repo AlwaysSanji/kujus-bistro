@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Kuju's Bistro — Easy Co-op Restaurant Game</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- LOBBY / HOME SCREEN -->
+      <section id="lobby-screen" class="screen active">
+        <div class="lobby-card">
+          <div class="brand-header">
+            <div class="brand-badge">🍳 No-Joystick Co-op</div>
+            <h1>Kuju's Bistro</h1>
+            <p class="subtitle">Click or tap anywhere to cook, seat guests, serve dishes &amp; upgrade your bistro together!</p>
+          </div>
+
+          <div id="lobby-join-form" class="lobby-grid">
+            <div class="panel">
+              <h2>Your Chef</h2>
+              <label class="field">
+                <span>Chef Name</span>
+                <input id="input-name" type="text" maxlength="16" placeholder="Chef Kuju" value="Chef Kuju" />
+              </label>
+
+              <div class="field">
+                <span>Apron Color</span>
+                <div id="color-picker" class="pill-row">
+                  <button type="button" class="color-swatch active" data-color="#e85d4a" style="background:#e85d4a" title="Tomato Red"></button>
+                  <button type="button" class="color-swatch" data-color="#2fa87b" style="background:#2fa87b" title="Mint Green"></button>
+                  <button type="button" class="color-swatch" data-color="#e8a838" style="background:#e8a838" title="Butter Gold"></button>
+                  <button type="button" class="color-swatch" data-color="#4a8fe8" style="background:#4a8fe8" title="Berry Blue"></button>
+                </div>
+              </div>
+
+              <div class="field">
+                <span>Chef Hat</span>
+                <div id="hat-picker" class="pill-row">
+                  <button type="button" class="hat-btn active" data-hat="toque">👨‍🍳 Toque</button>
+                  <button type="button" class="hat-btn" data-hat="cap">🧢 Cap</button>
+                  <button type="button" class="hat-btn" data-hat="beret">🎨 Beret</button>
+                  <button type="button" class="hat-btn" data-hat="headband">🥋 Band</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h2>Play Solo or Co-op</h2>
+              <div class="action-stack">
+                <button id="btn-create-room" class="btn btn-primary btn-lg">✨ Create Bistro Room</button>
+                <div class="divider"><span>or join a friend's room</span></div>
+                <div class="join-row">
+                  <input id="input-room-code" type="text" maxlength="4" placeholder="CODE" autocomplete="off" />
+                  <button id="btn-join-room" class="btn btn-secondary">Join Room</button>
+                </div>
+                <p id="lobby-error" class="error-text hidden"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROOM WAITING VIEW -->
+          <div id="lobby-room-view" class="hidden">
+            <div class="room-banner">
+              <div>
+                <span class="room-label">ROOM CODE</span>
+                <strong id="room-code-display" class="room-code">----</strong>
+              </div>
+              <div class="room-actions">
+                <button id="btn-copy-link" class="btn btn-outline">🔗 Copy Invite Link</button>
+              </div>
+            </div>
+
+            <div class="room-columns">
+              <div class="panel">
+                <h3>Chefs in Kitchen (<span id="player-count">1</span>/4)</h3>
+                <ul id="lobby-player-list" class="player-list"></ul>
+              </div>
+
+              <div class="panel">
+                <h3>Shift Pacing</h3>
+                <div id="difficulty-picker" class="difficulty-list">
+                  <button type="button" class="diff-btn" data-diff="cozy">
+                    <strong>🌿 Cozy</strong>
+                    <span>Relaxed timers &amp; extra patience</span>
+                  </button>
+                  <button type="button" class="diff-btn active" data-diff="normal">
+                    <strong>🍳 Normal</strong>
+                    <span>Balanced bistro rush</span>
+                  </button>
+                  <button type="button" class="diff-btn" data-diff="rush">
+                    <strong>🔥 Dinner Rush</strong>
+                    <span>Fast guests &amp; lively chaos</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="lobby-footer">
+              <p id="host-wait-msg" class="muted hidden">Waiting for the host to open the bistro doors...</p>
+              <button id="btn-start-shift" class="btn btn-primary btn-lg">🚪 Open Bistro (Start Shift 1)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAMEPLAY SCREEN -->
+      <section id="game-screen" class="screen">
+        <header class="hud-top">
+          <div class="hud-group">
+            <span class="badge badge-room">Room <strong id="hud-room-code">----</strong></span>
+            <span class="badge badge-shift">Shift <strong id="hud-shift">1</strong></span>
+            <span class="badge badge-timer">⏱ <strong id="hud-timer">2:00</strong></span>
+            <span id="hud-reputation" class="badge badge-rep" title="Bistro Standard & Reputation (affects tips & guest flow)">🍽️ Popular (50)</span>
+            <span id="hud-plates" class="badge badge-plates" title="Clean plates available — wash dirty plates at the Sink!">🍽️ Plates: 4/4</span>
+            <span id="hud-special" class="badge badge-special" title="Today's Bistro Special (+50% payout!)">🌟 Special: Burger</span>
+            <span id="hud-combo" class="badge badge-combo hidden" title="Consecutive happy guests served!">🔥 2× Combo</span>
+          </div>
+
+          <div class="hud-goal">
+            <div class="goal-text">
+              <span>💰 <strong id="hud-coins">$0</strong></span>
+              <span class="muted">Shift: <strong id="hud-revenue">$0</strong> / <span id="hud-goal">$60</span></span>
+            </div>
+            <div class="progress-track">
+              <div id="hud-goal-bar" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="hud-group">
+            <button id="btn-stock" class="btn btn-sm btn-outline">📦 Stock</button>
+            <button id="btn-staff" class="btn btn-sm btn-outline">👥 Staff</button>
+            <button id="btn-recipes" class="btn btn-sm btn-outline">📖 Recipes</button>
+            <button id="btn-mute" class="btn btn-sm btn-outline" title="Toggle Sound">🔊</button>
+          </div>
+        </header>
+
+        <div class="game-workspace">
+          <!-- LEFT SIDEBAR: ACTIVE ORDERS BY TABLE + CLICK-FOR-RECIPE -->
+          <aside id="orders-sidebar" class="orders-sidebar">
+            <div class="sidebar-header">
+              <h2>📋 Table Orders</h2>
+              <span class="sidebar-sub">Click an order to view recipe</span>
+            </div>
+            <div id="orders-list" class="orders-list">
+              <div class="orders-empty">Customers arriving soon — click guests at the Entrance to seat them!</div>
+            </div>
+            <div id="selected-recipe-panel" class="selected-recipe-panel">
+              <div class="recipe-placeholder">👆 Click any order above to see step-by-step recipe instructions.</div>
+            </div>
+          </aside>
+
+          <!-- CANVAS STAGE -->
+          <main class="stage-wrap">
+            <canvas id="game-canvas"></canvas>
+            <div id="hover-hint" class="hover-hint hidden"></div>
+          </main>
+        </div>
+
+        <!-- BOTTOM CO-OP BAR -->
+        <footer class="hud-bottom">
+          <div class="held-card">
+            <span class="held-label">Holding:</span>
+            <span id="hud-holding" class="held-value">🙌 Empty Hands</span>
+          </div>
+
+          <div class="ping-bar">
+            <span class="ping-label">Quick Co-op Ping:</span>
+            <button class="ping-btn" data-ping="Front help!">🙋 Front help!</button>
+            <button class="ping-btn" data-ping="Food up!">🔔 Food up!</button>
+            <button class="ping-btn" data-ping="On it!">👍 On it!</button>
+            <button class="ping-btn" data-ping="Washing!">🫧 Washing!</button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- RECIPE BOOK MODAL -->
+      <div id="recipe-modal" class="modal hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2>📖 Bistro Menu &amp; Quick Guide</h2>
+            <button id="btn-close-recipes" class="btn btn-sm btn-outline">✕</button>
+          </div>
+          <div class="howto-box">
+            <strong>How to play (No Joystick!):</strong> Click or tap any station, guest, or table. Your chef walks there automatically and performs the right action!
+            <ul>
+              <li><strong>Seat Guests:</strong> Click the <em>Entrance</em> (bottom-right) or click an <em>empty Table</em>.</li>
+              <li><strong>Take Order:</strong> Click a seated table showing ✋.</li>
+              <li><strong>Cook &amp; Assemble:</strong> Drop raw items on Grill/Prep/Fryer/Blender, then combine on any Counter or Pass-Through.</li>
+              <li><strong>Serve &amp; Clean:</strong> Click the guest's table with their dish, then drop Dirty Plates in the Sink for bonus cash!</li>
+            </ul>
+          </div>
+          <div id="recipe-list" class="recipe-grid"></div>
+        </div>
+      </div>
+
+      <!-- INGREDIENT STOCK MODAL (IN-SHIFT RESTOCK) -->
+      <div id="stock-modal" class="modal hidden">
+        <div class="modal-card modal-lg">
+          <div class="modal-header">
+            <div>
+              <h2>📦 Kitchen Pantry Stock</h2>
+              <p class="muted">Buy ingredients to keep your crates stocked during the rush!</p>
+            </div>
+            <div class="hud-group">
+              <div class="shop-balance">💰 <strong id="stock-modal-coins">$0</strong></div>
+              <button id="btn-close-stock" class="btn btn-sm btn-outline">✕</button>
+            </div>
+          </div>
+          <div id="stock-modal-grid" class="shop-grid"></div>
+        </div>
+      </div>
+
+      <!-- STAFF & PAYROLL MODAL (IN-SHIFT MANAGEMENT) -->
+      <div id="staff-modal" class="modal hidden">
+        <div class="modal-card modal-lg">
+          <div class="modal-header">
+            <div>
+              <h2>👥 Staff &amp; Payroll</h2>
+              <p class="muted">Hire helpers, level them up, or give a $10–$12 Bonus for instant speed &amp; tip boost!</p>
+            </div>
+            <div class="hud-group">
+              <div class="shop-balance">💰 <strong id="staff-modal-coins">$0</strong></div>
+              <button id="btn-close-staff" class="btn btn-sm btn-outline">✕</button>
+            </div>
+          </div>
+          <div id="staff-modal-grid" class="shop-grid"></div>
+        </div>
+      </div>
+
+      <!-- SHIFT SUMMARY & SHOP OVERLAY -->
+      <div id="shift-modal" class="modal hidden">
+        <div class="modal-card modal-lg">
+          <!-- SUMMARY VIEW -->
+          <div id="summary-view">
+            <div class="summary-hero">
+              <div id="summary-stars" class="stars-display">⭐⭐⭐</div>
+              <h2 id="summary-title">Shift 1 Complete!</h2>
+              <p class="muted">Great teamwork in Kuju's Bistro!</p>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-box">
+                <span>Shift Revenue</span>
+                <strong id="stat-revenue">$0</strong>
+              </div>
+              <div class="stat-box">
+                <span>Tips Earned</span>
+                <strong id="stat-tips">$0</strong>
+              </div>
+              <div class="stat-box">
+                <span>Staff Payroll</span>
+                <strong id="stat-payroll">-$0</strong>
+              </div>
+              <div class="stat-box">
+                <span>Happy Guests</span>
+                <strong id="stat-happy">0</strong>
+              </div>
+              <div class="stat-box">
+                <span>Missed Guests</span>
+                <strong id="stat-missed">0</strong>
+              </div>
+              <div class="stat-box">
+                <span>Bistro Standard</span>
+                <strong id="stat-standard">🍽️ Popular (50)</strong>
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button id="btn-open-shop" class="btn btn-primary btn-lg">🛒 Visit Upgrade Shop (<span id="summary-coins">$0</span>)</button>
+              <p id="summary-wait-msg" class="muted hidden">Waiting for host to open the Upgrade Shop...</p>
+            </div>
+          </div>
+
+          <!-- UPGRADE SHOP VIEW -->
+          <div id="shop-view" class="hidden">
+            <div class="modal-header">
+              <div>
+                <h2>🛒 Bistro Upgrade Shop</h2>
+                <p class="muted">Spend shared Bistro Coins to upgrade your kitchen &amp; dining room!</p>
+              </div>
+              <div class="shop-balance">💰 <strong id="shop-coins">$0</strong></div>
+            </div>
+            <div class="shop-tabs">
+              <button id="tab-upgrades" type="button" class="shop-tab active">🛠️ Kitchen &amp; Bistro</button>
+              <button id="tab-staff" type="button" class="shop-tab">👥 Staff &amp; Payroll</button>
+              <button id="tab-stock" type="button" class="shop-tab">📦 Buy Stock</button>
+            </div>
+            <div id="shop-grid" class="shop-grid"></div>
+            <div id="shop-staff-grid" class="shop-grid hidden"></div>
+            <div id="shop-stock-grid" class="shop-grid hidden"></div>
+            <div class="modal-actions">
+              <button id="btn-next-shift" class="btn btn-primary btn-lg">🚀 Start Next Shift</button>
+              <p id="shop-wait-msg" class="muted hidden">Any chef can buy upgrades! Waiting for host to start next shift...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
